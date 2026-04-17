@@ -1,0 +1,11 @@
+{
+  "name": "verdesys",
+  "version": "1.0.0",
+  "description": "Sistema de gestão para distribuidora de hortifruti",
+  "private": true,
+  "scripts": {
+    "start": "npx serve .",
+    "dev": "npx serve ."
+  },
+  "keywords": ["hortifruti", "distribuidora", "gestao", "pedidos", "estoque"]
+}

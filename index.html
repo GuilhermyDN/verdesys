@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VerdeSys — Gestão para Distribuidora de Hortifruti</title>
+<meta name="description" content="Sistema completo de gestão para distribuidora de hortifruti: pedidos, compras, estoque, contas e relatórios.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🥬%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">🥬</div>
+      <div>
+        <h1>VerdeSys</h1>
+        <small>Distribuidora Hortifruti</small>
+      </div>
+    </div>
+
+    <nav>
+      <div class="nav-group">OPERAÇÃO</div>
+      <button class="nav-item active" data-view="dashboard"><span class="ico">📊</span>Painel</button>
+      <button class="nav-item" data-view="pedidos"><span class="ico">📝</span>Pedidos<span class="nav-badge" id="badgePedidos">0</span></button>
+      <button class="nav-item" data-view="compras"><span class="ico">🛒</span>Compras</button>
+      <button class="nav-item" data-view="caminhao"><span class="ico">🚚</span>Carregamento</button>
+
+      <div class="nav-group">CADASTROS</div>
+      <button class="nav-item" data-view="produtos"><span class="ico">🍎</span>Produtos</button>
+      <button class="nav-item" data-view="clientes"><span class="ico">🏪</span>Clientes</button>
+      <button class="nav-item" data-view="fornecedores"><span class="ico">🌾</span>Fornecedores</button>
+
+      <div class="nav-group">FINANCEIRO</div>
+      <button class="nav-item" data-view="receber"><span class="ico">💵</span>A Receber<span class="nav-badge" id="badgeReceber">0</span></button>
+      <button class="nav-item" data-view="pagar"><span class="ico">💸</span>A Pagar</button>
+      <button class="nav-item" data-view="fechamento"><span class="ico">📅</span>Fechamento</button>
+      <button class="nav-item" data-view="relatorios"><span class="ico">📈</span>Relatórios</button>
+
+      <div class="nav-group">SISTEMA</div>
+      <button class="nav-item" data-view="config"><span class="ico">⚙️</span>Configurações</button>
+    </nav>
+
+    <div class="user-box">
+      <div class="avatar" id="avatarInitial">R</div>
+      <div class="user-info">
+        <strong id="userName">Rodrigo</strong>
+        <small>Administrador</small>
+      </div>
+      <button class="btn-icon theme-toggle" id="themeToggle" title="Tema">🌙</button>
+    </div>
+  </aside>
+
+  <main class="content">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="btn-icon sidebar-toggle" id="sidebarToggle">☰</button>
+        <div>
+          <h2 id="viewTitle">Painel</h2>
+          <span id="todayDate" class="today"></span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="search-box">
+          <span>🔍</span>
+          <input type="search" id="globalSearch" placeholder="Buscar cliente, produto, pedido...">
+        </div>
+        <button class="btn-primary" id="btnQuickNew">+ Novo</button>
+      </div>
+    </header>
+
+    <!-- DASHBOARD -->
+    <section class="view" id="view-dashboard">
+      <div class="cards">
+        <div class="card green">
+          <div class="card-icon">💰</div>
+          <div>
+            <small>Vendas de hoje</small>
+            <strong id="cardVendas">R$ 0,00</strong>
+            <span id="cardVendasQtd">0 pedidos</span>
+          </div>
+        </div>
+        <div class="card blue">
+          <div class="card-icon">🛒</div>
+          <div>
+            <small>Compras de hoje</small>
+            <strong id="cardCompras">R$ 0,00</strong>
+            <span id="cardComprasQtd">0 itens</span>
+          </div>
+        </div>
+        <div class="card orange">
+          <div class="card-icon">📊</div>
+          <div>
+            <small>Lucro bruto hoje</small>
+            <strong id="cardLucro">R$ 0,00</strong>
+            <span id="cardMargem">margem 0%</span>
+          </div>
+        </div>
+        <div class="card purple">
+          <div class="card-icon">⏳</div>
+          <div>
+            <small>A receber</small>
+            <strong id="cardReceber">R$ 0,00</strong>
+            <span id="cardReceberQtd">0 pedidos</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2-1">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>📉 Vendas dos últimos 14 dias</h3>
+            <select id="chartRange" class="select-mini">
+              <option value="7">7 dias</option>
+              <option value="14" selected>14 dias</option>
+              <option value="30">30 dias</option>
+            </select>
+          </div>
+          <div class="chart-wrap"><canvas id="chartVendas"></canvas></div>
+        </div>
+        <div class="panel">
+          <h3>🏆 Top produtos (7 dias)</h3>
+          <div id="maisVendidos" class="list"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>📝 Últimos pedidos</h3>
+            <button class="btn-link" data-view-link="pedidos">Ver todos →</button>
+          </div>
+          <div id="ultimosPedidos" class="list"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h3>⚠️ Alertas</h3>
+          </div>
+          <div id="alertas" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRODUTOS -->
+    <section class="view hidden" id="view-produtos">
+      <div class="toolbar">
+        <input type="search" id="buscaProduto" placeholder="🔍 Buscar produto...">
+        <select id="filtroCatProduto">
+          <option value="">Todas categorias</option>
+        </select>
+        <button class="btn-ghost" id="btnExportarProdutos">📥 Exportar CSV</button>
+        <button class="btn-primary" id="btnNovoProduto">+ Novo Produto</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Produto</th>
+              <th>Categoria</th>
+              <th>Unidade</th>
+              <th>Preço compra</th>
+              <th>Preço venda</th>
+              <th>Margem</th>
+              <th>Estoque</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tabelaProdutos"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CLIENTES -->
+    <section class="view hidden" id="view-clientes">
+      <div class="toolbar">
+        <input type="search" id="buscaCliente" placeholder="🔍 Buscar cliente...">
+        <button class="btn-ghost" id="btnExportarClientes">📥 Exportar CSV</button>
+        <button class="btn-primary" id="btnNovoCliente">+ Novo Cliente</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome / Mercado</th>
+              <th>Documento</th>
+              <th>Telefone</th>
+              <th>Endereço</th>
+              <th>Total comprado</th>
+              <th>Pedidos</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tabelaClientes"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- FORNECEDORES -->
+    <section class="view hidden" id="view-fornecedores">
+      <div class="toolbar">
+        <input type="search" id="buscaForn" placeholder="🔍 Buscar fornecedor...">
+        <button class="btn-primary" id="btnNovoForn">+ Novo Fornecedor</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Tipo</th>
+              <th>Telefone</th>
+              <th>Produtos fornecidos</th>
+              <th>Total comprado</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tabelaForn"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- COMPRAS -->
+    <section class="view hidden" id="view-compras">
+      <div class="toolbar">
+        <input type="date" id="dataCompra">
+        <select id="filtroForn"><option value="">Todos fornecedores</option></select>
+        <button class="btn-ghost" id="btnExportarCompras">📥 Exportar CSV</button>
+        <button class="btn-primary" id="btnNovaCompra">+ Lançar Compra</button>
+        <span class="chip green" id="totalComprasDia">Total: R$ 0,00</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Produto</th>
+              <th>Qtd</th>
+              <th>Preço unit.</th>
+              <th>Total</th>
+              <th>Fornecedor</th>
+              <th>Pagamento</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tabelaCompras"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CAMINHÃO -->
+    <section class="view hidden" id="view-caminhao">
+      <div class="toolbar">
+        <strong style="font-size:14px">Estoque atual do caminhão</strong>
+        <span class="chip blue" id="valorEstoque">Valor: R$ 0,00</span>
+        <span class="chip" id="totalItens">0 itens</span>
+        <button class="btn-ghost" id="btnResetEstoque">Zerar estoque</button>
+      </div>
+      <p class="hint">O estoque aumenta quando você lança uma compra e diminui quando fecha um pedido.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Produto</th>
+              <th>Categoria</th>
+              <th>Unidade</th>
+              <th>Estoque</th>
+              <th>Custo unit.</th>
+              <th>Valor total</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaCaminhao"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PEDIDOS -->
+    <section class="view hidden" id="view-pedidos">
+      <div class="toolbar">
+        <input type="search" id="buscaPedido" placeholder="🔍 Buscar por cliente ou nº...">
+        <select id="filtroStatus">
+          <option value="">Todos os status</option>
+          <option value="separar">A separar</option>
+          <option value="separado">Separado</option>
+          <option value="entregue">Entregue</option>
+          <option value="aberto">A receber</option>
+          <option value="pago">Pago</option>
+          <option value="cancelado">Cancelado</option>
+        </select>
+        <input type="date" id="filtroDataPedido">
+        <button class="btn-ghost" id="btnExportarPedidos">📥 Exportar CSV</button>
+        <button class="btn-primary" id="btnNovoPedido">+ Novo Pedido</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nº</th>
+              <th>Data</th>
+              <th>Cliente</th>
+              <th>Itens</th>
+              <th>Total</th>
+              <th>Pagamento</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tabelaPedidos"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- A RECEBER -->
+    <section class="view hidden" id="view-receber">
+      <div class="toolbar">
+        <strong style="font-size:14px">Contas a receber (pedidos em aberto)</strong>
+        <span class="chip orange" id="totalReceber">Total: R$ 0,00</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pedido</th>
+              <th>Cliente</th>
+              <th>Data venda</th>
+              <th>Vencimento</th>
+              <th>Dias</th>
+              <th>Valor</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tabelaReceber"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- A PAGAR -->
+    <section class="view hidden" id="view-pagar">
+      <div class="toolbar">
+        <strong style="font-size:14px">Contas a pagar</strong>
+        <span class="chip red" id="totalPagar">Total: R$ 0,00</span>
+        <button class="btn-primary" id="btnNovaConta">+ Nova Conta</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Descrição</th>
+              <th>Fornecedor</th>
+              <th>Categoria</th>
+              <th>Vencimento</th>
+              <th>Valor</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tabelaPagar"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- FECHAMENTO -->
+    <section class="view hidden" id="view-fechamento">
+      <div class="toolbar">
+        <input type="date" id="dataFechamento">
+        <button class="btn-ghost" id="btnImprimirFechamento">🖨 Imprimir</button>
+      </div>
+      <div class="cards">
+        <div class="card green"><div class="card-icon">💰</div><div><small>Vendas</small><strong id="fecVendas">R$ 0,00</strong></div></div>
+        <div class="card blue"><div class="card-icon">🛒</div><div><small>Compras</small><strong id="fecCompras">R$ 0,00</strong></div></div>
+        <div class="card orange"><div class="card-icon">💵</div><div><small>Recebido</small><strong id="fecRecebido">R$ 0,00</strong></div></div>
+        <div class="card purple"><div class="card-icon">📈</div><div><small>Lucro</small><strong id="fecLucro">R$ 0,00</strong></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Pedidos do dia</h3>
+          <div id="fecPedidos" class="list"></div>
+        </div>
+        <div class="panel">
+          <h3>Compras do dia</h3>
+          <div id="fecComprasList" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RELATÓRIOS -->
+    <section class="view hidden" id="view-relatorios">
+      <div class="toolbar">
+        <label>De: <input type="date" id="relInicio"></label>
+        <label>Até: <input type="date" id="relFim"></label>
+        <button class="btn-primary" id="btnGerarRel">Gerar Relatório</button>
+      </div>
+      <div class="cards">
+        <div class="card green"><div class="card-icon">💰</div><div><small>Vendas no período</small><strong id="relVendas">R$ 0,00</strong></div></div>
+        <div class="card blue"><div class="card-icon">🛒</div><div><small>Compras no período</small><strong id="relCompras">R$ 0,00</strong></div></div>
+        <div class="card orange"><div class="card-icon">📊</div><div><small>Lucro</small><strong id="relLucro">R$ 0,00</strong></div></div>
+        <div class="card purple"><div class="card-icon">🎯</div><div><small>Ticket médio</small><strong id="relTicket">R$ 0,00</strong></div></div>
+      </div>
+      <div class="panel">
+        <h3>📊 Evolução no período</h3>
+        <div class="chart-wrap"><canvas id="chartRel"></canvas></div>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <h3>🥇 Top clientes</h3>
+          <div id="relTopClientes" class="list"></div>
+        </div>
+        <div class="panel">
+          <h3>🥬 Top produtos</h3>
+          <div id="relTopProdutos" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONFIGURAÇÕES -->
+    <section class="view hidden" id="view-config">
+      <div class="panel">
+        <h3>Empresa</h3>
+        <div class="form-row">
+          <div class="form-group"><label>Nome da empresa</label><input id="cfgEmpresa" placeholder="Distribuidora Rodrigo Hortifruti"></div>
+          <div class="form-group"><label>CNPJ</label><input id="cfgCnpj" placeholder="00.000.000/0000-00"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Telefone</label><input id="cfgTel" placeholder="(11) 00000-0000"></div>
+          <div class="form-group"><label>E-mail</label><input id="cfgEmail" placeholder="contato@empresa.com.br"></div>
+        </div>
+        <div class="form-group"><label>Endereço</label><input id="cfgEnd" placeholder="Rua, número, bairro, cidade"></div>
+        <div class="form-row">
+          <div class="form-group"><label>Seu nome</label><input id="cfgUser" placeholder="Rodrigo"></div>
+          <div class="form-group"><label>Prazo padrão de pagamento (dias)</label><input id="cfgPrazo" type="number" value="7"></div>
+        </div>
+        <button class="btn-primary" id="btnSalvarConfig">Salvar configurações</button>
+      </div>
+
+      <div class="panel">
+        <h3>Categorias de produtos</h3>
+        <div id="listaCategorias" class="tag-list"></div>
+        <div class="form-row" style="margin-top:14px">
+          <input id="novaCategoria" placeholder="Nova categoria (ex: Frutas, Legumes...)">
+          <button class="btn-primary" id="btnAddCategoria">+ Adicionar</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Backup e restauração</h3>
+        <p class="hint">Seus dados ficam salvos no navegador. Faça backups regulares e guarde em local seguro.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn-primary" id="btnBackup">⬇ Baixar backup (JSON)</button>
+          <button class="btn-ghost" id="btnRestore">⬆ Restaurar backup</button>
+          <input type="file" id="fileRestore" accept=".json" hidden>
+          <button class="btn-ghost btn-danger-outline" id="btnResetApp">🗑 Apagar todos os dados</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Sobre</h3>
+        <p class="hint">VerdeSys v1.0 — Sistema de gestão para distribuidoras de hortifruti. Funciona 100% no navegador, offline. Os dados ficam armazenados apenas no seu dispositivo.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal hidden" id="modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modalTitle">Título</h3>
+      <button class="btn-icon" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<!-- área de impressão da nota -->
+<div id="printArea" class="print-only"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

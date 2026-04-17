@@ -4,12 +4,12 @@ const THEME_KEY = 'verdesys_theme';
 
 const defaultDB = {
   config: {
-    empresa: 'Distribuidora Rodrigo Hortifruti',
+    empresa: 'Minha Distribuidora',
     cnpj: '',
     telefone: '',
     email: '',
     endereco: '',
-    usuario: 'Rodrigo',
+    usuario: 'Usuário',
     prazoPagamento: 7,
   },
   categorias: ['Frutas', 'Legumes', 'Verduras', 'Temperos', 'Outros'],
@@ -46,7 +46,7 @@ const defaultDB = {
 // ---------- DB ----------
 function loadDB() {
   const raw = localStorage.getItem(DB_KEY);
-  if (!raw) { saveDB(defaultDB); return structuredClone(defaultDB); }
+  if (!raw) { localStorage.setItem(DB_KEY, JSON.stringify(defaultDB)); return structuredClone(defaultDB); }
   try {
     const data = JSON.parse(raw);
     // migração/defaults
